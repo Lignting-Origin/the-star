@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>the-star · clock</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #05060c;
+      --ink: #e9edff;
+      --muted: #7c86ab;
+      --blue: #8ab4ff;
+      --violet: #c084fc;
+      --pink: #ff6b8b;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      background:
+        radial-gradient(1100px 760px at 16% 10%, rgba(93, 78, 255, .20), transparent 62%),
+        radial-gradient(900px 700px at 84% 92%, rgba(255, 107, 139, .12), transparent 60%),
+        var(--bg);
+      overflow: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .5;
+      background-image:
+        radial-gradient(1px 1px at 24px 36px, #fff, transparent),
+        radial-gradient(1px 1px at 140px 96px, rgba(255, 255, 255, .75), transparent),
+        radial-gradient(1.4px 1.4px at 72px 186px, #cfd9ff, transparent),
+        radial-gradient(1px 1px at 200px 232px, rgba(255, 255, 255, .6), transparent),
+        radial-gradient(1px 1px at 120px 12px, rgba(255, 255, 255, .5), transparent);
+      background-size: 260px 280px;
+      animation: twinkle 6s ease-in-out infinite alternate;
+    }
+    @keyframes twinkle { from { opacity: .3; } to { opacity: .62; } }
+
+    .clock-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      padding: 44px 54px 34px;
+      border-radius: 36px;
+      background: linear-gradient(180deg, rgba(22, 26, 54, .72), rgba(8, 10, 22, .86));
+      border: 1px solid rgba(255, 255, 255, .08);
+      box-shadow:
+        0 50px 140px rgba(0, 0, 0, .6),
+        0 1px 0 rgba(255, 255, 255, .08) inset;
+      backdrop-filter: blur(20px);
+    }
+
+    .clock-face {
+      position: relative;
+      z-index: 0;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 36%, rgba(86, 102, 255, .20), rgba(8, 10, 22, .94) 64%);
+      border: 1px solid rgba(255, 255, 255, .10);
+      box-shadow:
+        0 0 90px rgba(90, 110, 255, .20),
+        0 0 0 10px rgba(255, 255, 255, .015) inset,
+        0 0 60px rgba(0, 0, 0, .7) inset;
+    }
+    .clock-face::before {
+      content: "";
+      position: absolute;
+      inset: -16px;
+      z-index: -1;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 0deg,
+        transparent 0deg,
+        rgba(138, 180, 255, .35) 70deg,
+        transparent 150deg,
+        rgba(255, 107, 139, .28) 250deg,
+        transparent 330deg
+      );
+      filter: blur(26px);
+      opacity: .55;
+      animation: halo 16s linear infinite;
+    }
+    @keyframes halo { to { transform: rotate(360deg); } }
+
+    .tick, .numeral {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .tick::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 10px;
+      width: 2px;
+      height: 6px;
+      margin-left: -1px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, .18);
+    }
+    .tick.major::before {
+      top: 9px;
+      width: 3px;
+      height: 13px;
+      margin-left: -1.5px;
+      background: linear-gradient(180deg, rgba(180, 200, 255, .95), rgba(138, 180, 255, .25));
+      box-shadow: 0 0 12px rgba(138, 180, 255, .7);
+    }
+    .numeral span {
+      position: absolute;
+      left: 50%;
+      top: 24px;
+      width: 22px;
+      margin-left: -11px;
+      text-align: center;
+      font-size: 14px;
+      letter-spacing: .05em;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hand {
+      position: absolute;
+      left: 50%;
+      bottom: 50%;
+      transform-origin: 50% 100%;
+      border-radius: 99px;
+      will-change: transform;
+    }
+    .hour-hand {
+      width: 8px;
+      height: 86px;
+      margin-left: -4px;
+      background: linear-gradient(180deg, #e7ecff, #8ea6ff 70%, #6d86e8);
+      box-shadow: 0 0 20px rgba(138, 166, 255, .5);
+      transition: transform .3s cubic-bezier(.3, 1.15, .45, 1);
+    }
+    .minute-hand {
+      width: 5px;
+      height: 120px;
+      margin-left: -2.5px;
+      background: linear-gradient(180deg, #f4f7ff, #c3cfff 75%, #9db0f5);
+      box-shadow: 0 0 16px rgba(180, 200, 255, .45);
+      transition: transform .25s ease;
+    }
+    .second-hand {
+      width: 2px;
+      height: 142px;
+      margin-left: -1px;
+      background: linear-gradient(180deg, var(--pink), rgba(255, 107, 139, .15));
+      box-shadow: 0 0 14px rgba(255, 107, 139, .85);
+      transition: transform .09s linear;
+    }
+    .pin {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 12px;
+      height: 12px;
+      margin: -6px 0 0 -6px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff, var(--pink) 55%, #b93b5a);
+      box-shadow: 0 0 18px rgba(255, 107, 139, .9);
+    }
+
+    .readout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+    }
+    .digital {
+      font-size: 36px;
+      font-weight: 600;
+      letter-spacing: .12em;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(90deg, #eef2ff, #a9baff 52%, #e6b8ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 18px rgba(138, 166, 255, .35));
+    }
+    .date {
+      font-size: 12px;
+      letter-spacing: .18em;
+      color: var(--muted);
+    }
+
+    .badges { display: flex; gap: 8px; }
+    .badge {
+      font-size: 9px;
+      letter-spacing: .16em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: #9fb2e8;
+      background: rgba(138, 180, 255, .08);
+      border: 1px solid rgba(138, 180, 255, .16);
+    }
+
+    .brand {
+      font-size: 10px;
+      letter-spacing: .55em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .30);
+    }
+    .brand span { color: var(--blue); }
+
+    @media (prefers-reduced-motion: reduce) {
+      body::before, .clock-face::before { animation: none; }
+      .hand { transition: none; }
+    }
+
+    @media (max-width: 520px) {
+      .clock-card { padding: 28px 28px 24px; border-radius: 28px; gap: 18px; }
+      .clock-face { width: 280px; height: 280px; }
+      .hour-hand { height: 72px; }
+      .minute-hand { height: 100px; }
+      .second-hand { height: 118px; }
+      .digital { font-size: 30px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="app"></main>
+  <script src="clock.js"></script>
+</body>
+</html>

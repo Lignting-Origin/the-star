@@ -1,6 +1,6 @@
 # the-star
 
-> 一个kotlin前端框架仓库，如你说见，本项目仍处于文档阶段
+> 一个kotlin前端框架仓库，如你说见，本项目仍处于早期阶段（文档 + 可运行骨架）
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/Lignting-Origin/the-star?style=social)](https://github.com/Lignting-Origin/the-star)
@@ -20,7 +20,26 @@
 ## 简要示例
 
 ```kotlin
-# TODO
+import org.lignting.thestar.reactive.*
+
+val count = Signal(0)
+val doubled = computed { count.value * 2 }
+
+effect {
+    document.getElementById("app")?.textContent =
+        "count = ${count.value}, doubled = ${doubled.value}"
+}
+
+count.update { it + 1 } // DOM 自动更新
+```
+
+## 快速开始
+
+当前仓库包含一套最小可运行的 Gradle 多模块骨架：
+
+```bash
+./gradlew build                                  # 编译所有模块并产出生产包
+./gradlew :example.clock:jsBrowserDevelopmentRun # 打开 http://localhost:8080
 ```
 
 ## 贡献

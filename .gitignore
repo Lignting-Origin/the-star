@@ -1,0 +1,24 @@
+# Gradle
+.gradle/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Kotlin
+.kotlin/
+
+# Kotlin/JS
+node_modules/
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# 本地配置 / 临时预览
+local.properties
+.tmp/
+
+# 系统
+.DS_Store
+Thumbs.db
