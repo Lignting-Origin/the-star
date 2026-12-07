@@ -19,6 +19,9 @@ node_modules/
 local.properties
 .tmp/
 
+# DSH 本地目录（skill 实体放 .agents，.dsh 只保留 junction）
+.dsh/
+
 # 系统
 .DS_Store
 Thumbs.db
