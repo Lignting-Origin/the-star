@@ -120,16 +120,23 @@ internal interface ObservedNode<T> : ReactiveNode {
     /** 节点是否已过期，需要重新计算后才能读取最新值。 */
     var dirty: Boolean
 
+    /** 节点是否正在执行计算，用于识别读取路径上的循环依赖。 */
+    var computing: Boolean
+
     /**
      * 读取当前值，并把 [TrackingContext.currentObserver] 登记为观察者。
      *
      * 关键设计点：
+     * - 读取前先用 [ensureNotComputing] 拦截计算中的重入读取，避免无限递归
      * - 读取成功后同时更新双方的依赖集合，保证 [markDirty] 能顺图传播
      *
      * @return 节点当前值
      * @throws UninitializedException 节点尚未完成初始化
+     * @throws CircularDependencyException 节点正在计算时被再次读取
      */
     fun read(): T {
+        ensureNotComputing()
+
         val observer = TrackingContext.currentObserver
         if (observer != null) {
             observers.add(observer)
@@ -151,6 +158,37 @@ internal interface ObservedNode<T> : ReactiveNode {
         for (observer in observers.toList()) {
             observer.markDirty()
         }
+    }
+
+    /**
+     * 执行一次受保护的节点计算。
+     *
+     * 关键设计点：
+     * - 计算期间将 [computing] 置为 true，结束后在 finally 中复位
+     * - 若节点已经在计算中，说明依赖图成环，直接抛错而不是继续递归
+     *
+     * @param callback 实际计算逻辑
+     * @return [callback] 的计算结果
+     * @throws CircularDependencyException 节点已经在计算中
+     */
+    fun <R> compute(callback: () -> R): R {
+        ensureNotComputing()
+
+        computing = true
+        try {
+            return callback()
+        } finally {
+            computing = false
+        }
+    }
+
+    /**
+     * 校验当前节点没有处于计算中。
+     *
+     * @throws CircularDependencyException 节点正在计算
+     */
+    fun ensureNotComputing() {
+        if (computing) throw this::class.circularDependencyException()
     }
 }
 
@@ -256,7 +294,7 @@ internal interface ObserverNode : ReactiveNode {
 }
 
 /**
- * [ObservedNode] 的基础实现，统一持有观察者集合与脏标记。
+ * [ObservedNode] 的基础实现，统一持有观察者集合、脏标记与计算标记。
  *
  * @author lignting
  * @since 0.0.1
@@ -268,6 +306,9 @@ internal abstract class BasicObservedNode<T> : ObservedNode<T> {
 
     /** 当前节点是否已过期，需要重新计算才能读取最新值。 */
     override var dirty: Boolean = false
+
+    /** 当前节点是否正在执行[ObservedNode.compute]，用于循环依赖检测。 */
+    override var computing: Boolean = false
 }
 
 /**
@@ -333,16 +374,24 @@ internal class MemoNode<T>(
     /**
      * 标记节点为脏，并按 eager 模式决定是否立即重算。
      *
-     * 关键设计点：eager 且已初始化时同步重算，值没变就不再向下游传播。
+     * 关键设计点：
+     * - eager 且已初始化时同步重算，值没变就不再向下游传播
+     * - 重算抛异常时保持[ObservedNode.dirty]，解除循环后可重试
      */
     override fun markDirty() {
         if (dirty) return
         if (eager && initialized) {
-            val unchanged = recompute()
-            if (!unchanged) {
-                for (observer in observers.toList()) {
-                    observer.markDirty()
+            try {
+                val unchanged = recompute()
+                if (!unchanged) {
+                    for (observer in observers.toList()) {
+                        observer.markDirty()
+                    }
                 }
+            } catch (e: Throwable) {
+                // 重算失败时保持脏状态，解除循环 / 修复上游后仍可重试
+                dirty = true
+                throw e
             }
         } else {
             super.markDirty()
@@ -352,7 +401,8 @@ internal class MemoNode<T>(
     /**
      * 读取缓存值；未初始化或已过期时先重算。
      *
-     * 关键设计点：实际读取交给[ObservedNode.read]，由它负责登记当前观察者。
+     * 关键设计点：实际读取交给[ObservedNode.read]，由它在返回前再次校验计算状态
+     * 并登记当前观察者。
      *
      * @return 当前派生值
      */
@@ -367,21 +417,24 @@ internal class MemoNode<T>(
      * 重新执行[callback]并刷新缓存。
      *
      * 关键设计点：
+     * - 通过[ObservedNode.compute]标记计算状态，重入读取会被识别为循环依赖
      * - 依赖登记通过[cleanupSourcesSafety]原子更新，异常时回滚
      * - 返回值表示新旧值是否结构相等，供 eager 模式裁剪下游传播
      *
      * @return 新旧值是否相等
      */
     private fun recompute(): Boolean =
-        cleanupSourcesSafety {
-            changeCurrentObserver {
-                val newValue = callback()
-                val compare = value?.equals(newValue) ?: false
-                value = newValue
-                compare
-            }.also {
-                initialized = true
-                dirty = false
+        compute {
+            cleanupSourcesSafety {
+                changeCurrentObserver {
+                    val newValue = callback()
+                    val compare = value?.equals(newValue) ?: false
+                    value = newValue
+                    compare
+                }.also {
+                    initialized = true
+                    dirty = false
+                }
             }
         }
 
