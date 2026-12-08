@@ -22,6 +22,9 @@ local.properties
 # DSH 本地目录（skill 实体放 .agents，.dsh 只保留 junction）
 .dsh/
 
+# codegraph 索引（本地生成，不入库）
+.codegraph/
+
 # 系统
 .DS_Store
 Thumbs.db

@@ -22,15 +22,15 @@
 ```kotlin
 import org.lignting.thestar.reactive.*
 
-val count = Signal(0)
-val doubled = computed { count.value * 2 }
+var count by signal(0)
+var doubled by memo { count * 2 }
 
 effect {
     document.getElementById("app")?.textContent =
-        "count = ${count.value}, doubled = ${doubled.value}"
+        "count = ${count}, doubled = ${doubled}"
 }
 
-count.update { it + 1 } // DOM 自动更新
+count += 1 // 写入后由微任务批量刷新 DOM
 ```
 
 ## 快速开始
@@ -41,6 +41,11 @@ count.update { it + 1 } // DOM 自动更新
 ./gradlew build                                  # 编译所有模块并产出生产包
 ./gradlew :example.clock:jsBrowserDevelopmentRun # 打开 http://localhost:8080
 ```
+
+## 文档
+
+- 响应式内核 [core.reactive](core.reactive/README.md)：代码导读、[架构与关键技术点](doc/module/core.reactive/architecture.md)、[快速上手](doc/module/core.reactive/guide.md)、[API 速览](doc/module/core.reactive/api.md)
+- 项目目标与边界：[doc/TARGET.md](doc/TARGET.md)
 
 ## 贡献
 
