@@ -51,12 +51,14 @@ count += 1 // 写入后由微任务批量刷新 DOM
 
 欢迎提交 Issue 和 Pull Request。
 
-创建Issue和PR前请确保所有改动均已通过人类阅读，拒绝纯AI贡献
+创建 Issue 和 PR 前请确保所有改动均已通过人类逐行 review，拒绝未经阅读的纯 AI 产出。
+完整流程（分支模型、提交规范、review 要求、PR 模板）见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-1. Fork 本仓库
-2. 新建分支 `git checkout -b feature/xxx`
-3. 提交修改 `git commit -m "feat: xxx"`
-4. 推送并创建 PR
+仓库内的规范文档：
+
+- 开发流程：[`.agents/skills/thestar-dev-workflow/SKILL.md`](.agents/skills/thestar-dev-workflow/SKILL.md)
+- 代码风格：[`.agents/skills/thestar-code-style/SKILL.md`](.agents/skills/thestar-code-style/SKILL.md)
+- 文档标准：[`.agents/skills/thestar-doc-style/SKILL.md`](.agents/skills/thestar-doc-style/SKILL.md)
 
 ## 许可证
 
