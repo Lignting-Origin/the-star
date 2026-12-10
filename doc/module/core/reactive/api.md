@@ -1,4 +1,4 @@
-# core.reactive API 速览
+# core/reactive API 速览
 
 > 每个 API 一行描述 + 最小可用写法。想看完整 KDoc（参数、异常、设计点）点「详细」列。
 > 原理与设计取舍见 [architecture.md](architecture.md)，上手教程见 [guide.md](guide.md)。

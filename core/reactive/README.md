@@ -1,4 +1,4 @@
-# core.reactive
+# core/reactive
 
 > the-star 的响应式内核：Signal 值源 + Memo 派生 + Effect 副作用，微任务批量刷新。
 > 纯 Kotlin/JS 实现，不依赖 DOM，也不依赖任何 UI 框架。
@@ -14,7 +14,7 @@
 ## 目录结构
 
 ```text
-core.reactive/
+core/reactive/
 ├── build.gradle.kts                 Kotlin/JS browser 目标 + 两项运行时依赖
 └── src/
     ├── jsMain/kotlin/org/lignting/thestar/reactive/
@@ -86,11 +86,11 @@ core.reactive/
 
 1. `index.kt` — 先知道有哪些 API。
 2. `types.kt` — 理解「门面只委托」这一层。
-3. `core.kt` — 逐段读，配合 `doc/module/core.reactive/architecture.md` 的技术点。
+3. `core.kt` — 逐段读，配合 `doc/module/core/reactive/architecture.md` 的技术点。
 4. `scheduler.kt` — 最后看调度，因为它是图逻辑的收尾。
 5. `utils.kt` — 顺手看完。
 
-只想用 API、不打算改内核：直接跳 `doc/module/core.reactive/guide.md`。
+只想用 API、不打算改内核：直接跳 `doc/module/core/reactive/guide.md`。
 
 ## 数据流一览
 
@@ -109,8 +109,8 @@ graph LR
 ## 构建与测试
 
 ```bash
-./gradlew :core.reactive:jsBrowserTest     # 跑本模块全部测试
-./gradlew :core.reactive:build             # 出产包
+./gradlew :core:reactive:jsBrowserTest     # 跑本模块全部测试
+./gradlew :core:reactive:build             # 出产包
 ```
 
 运行时依赖只有两项（见 `build.gradle.kts`）：
@@ -123,7 +123,7 @@ graph LR
 
 ## 继续阅读
 
-- [架构与关键技术点](../doc/module/core.reactive/architecture.md) — 脏标记、循环检测、原子依赖重建、批量调度
-- [快速上手](../doc/module/core.reactive/guide.md) — 从零写一个响应式页面
-- [API 速览](../doc/module/core.reactive/api.md) — 每个 API 一行描述 + 最小用法
-- [API 参考](../doc/module/core.reactive/api/index.md) — 由 KDoc 提取的完整条目
+- [架构与关键技术点](../doc/module/core/reactive/architecture.md) — 脏标记、循环检测、原子依赖重建、批量调度
+- [快速上手](../doc/module/core/reactive/guide.md) — 从零写一个响应式页面
+- [API 速览](../doc/module/core/reactive/api.md) — 每个 API 一行描述 + 最小用法
+- [API 参考](../doc/module/core/reactive/api/index.md) — 由 KDoc 提取的完整条目

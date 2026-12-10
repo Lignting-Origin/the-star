@@ -14,7 +14,7 @@ kotlin {
 
     sourceSets {
         jsMain.dependencies {
-            implementation(project(":core.reactive"))
+            implementation(project(":core:reactive"))
         }
     }
 }

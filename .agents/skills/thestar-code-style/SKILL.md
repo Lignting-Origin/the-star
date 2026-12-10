@@ -9,8 +9,11 @@ description: >-
 
 ## 适用范围
 
-本规范适用于整个 the-star 仓库的**所有模块、所有源集**：`core.reactive`、`example.*` 以及后续新增模块。
+本规范适用于整个 the-star 仓库的**所有模块、所有源集**：`core/reactive`、`example/*` 以及后续新增模块。
 它不是响应式模块的专属约定，新模块和旧代码的改动都必须按此规范执行。
+
+> 模块路径统一写成目录形式（如 `core/reactive`、`example/clock`）。用户或外部文档用点号写法的模块名
+> （如 `core.reactive`）按同一含义理解，落到仓库路径时换成 `/`，落到 Gradle 任务路径时换成 `:`。
 如果与其他模块的既有写法冲突，以本规范为准，并在改动时顺手补齐同文件内的注释。
 
 ## 1. 语言约定
@@ -124,7 +127,7 @@ class MemoTest {
 执行测试：
 
 ```bash
-./gradlew <module>:jsBrowserTest
+./gradlew :core:reactive:jsBrowserTest   # 模块路径用 : 连接
 ```
 
 ## 6. 提交前 checklist
@@ -135,4 +138,4 @@ class MemoTest {
 - [ ] `internal` 声明没有泄漏到 public API。
 - [ ] 新逻辑有对应测试，用例名能说明期望行为。
 - [ ] 异步测试调用 `resetSchedulerScope(this)`，并在结尾清理资源。
-- [ ] `./gradlew <module>:jsBrowserTest` 全绿。
+- [ ] `./gradlew :core:reactive:jsBrowserTest` 全绿。

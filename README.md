@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/Lignting-Origin/the-star?style=social)](https://github.com/Lignting-Origin/the-star)
 
-> 项目处于早期阶段：core.reactive 已有可运行实现与完整文档，其余模块按
+> 项目处于早期阶段：core/reactive 已有可运行实现与完整文档，其余模块按
 > [项目目标](doc/TARGET.md) 推进。
 
 ## 理念
@@ -18,15 +18,15 @@
 
 让开发者只改几行 Gradle 配置，就能在 Kotlin 项目里直接开始写前端——响应式、样式、DOM、组件与构建链路全部开箱可用。
 
-目标态至少包含五个模块；需要编译期能力的部分放在对应的 `core.<module>.compile` 下：
+目标态至少包含五个模块；需要编译期能力的部分放在对应的 `core/<module>/compile` 下：
 
 | 模块 | 定位 | 状态 |
 |---|---|---|
-| [core.reactive](core.reactive/README.md) | Signal / Memo / Effect 响应式内核，细粒度更新 | 可用 |
-| core.styles | `style {}` 定义 CSS 类，构建期归并剪枝为 CSS 文件 | 规划中 |
-| core.ui | 原生 DOM 的 Kotlin DSL，commonMain / jsMain 分层 | 规划中 |
-| core.design | 类似 antd 的组件库 | 方向待定 |
-| tools.start | 自动配置 KMP/Kotlin-JS 并挂载各模块的 Gradle 插件 | 初步规划 |
+| [core/reactive](core/reactive/README.md) | Signal / Memo / Effect 响应式内核，细粒度更新 | 可用 |
+| core/styles | `style {}` 定义 CSS 类，构建期归并剪枝为 CSS 文件 | 规划中 |
+| core/ui | 原生 DOM 的 Kotlin DSL，commonMain / jsMain 分层 | 规划中 |
+| core/design | 类似 antd 的组件库 | 方向待定 |
+| tools/start | 自动配置 KMP/Kotlin-JS 并挂载各模块的 Gradle 插件 | 初步规划 |
 
 完整的模块职责、技术选型、验收标准与不做清单见 **[doc/TARGET.md](doc/TARGET.md)**。
 
@@ -59,22 +59,22 @@ count += 1 // 写入后由微任务批量刷新 DOM
 
 ```bash
 ./gradlew build                                  # 编译所有模块并产出生产包
-./gradlew :example.clock:jsBrowserDevelopmentRun # 打开 http://localhost:8080
+./gradlew :example:clock:jsBrowserDevelopmentRun # 打开 http://localhost:8080
 ```
 
 ## 目录结构
 
 ```text
-core.reactive/     响应式内核（已实现）
+core/reactive/     响应式内核（已实现）
 doc/TARGET.md      项目总目标：模块地图、验收标准、边界
 doc/module/        各模块的原理、上手与 API 文档
-example.clock/     最小可运行示例
+example/clock/     最小可运行示例
 ```
 
 ## 文档
 
 - **项目目标与边界**：[doc/TARGET.md](doc/TARGET.md)
-- **响应式内核**：[core.reactive 代码导读](core.reactive/README.md)、[架构与关键技术点](doc/module/core.reactive/architecture.md)、[快速上手](doc/module/core.reactive/guide.md)、[API 速览](doc/module/core.reactive/api.md)
+- **响应式内核**：[core/reactive 代码导读](core/reactive/README.md)、[架构与关键技术点](doc/module/core/reactive/architecture.md)、[快速上手](doc/module/core/reactive/guide.md)、[API 速览](doc/module/core/reactive/api.md)
 
 ## 贡献
 

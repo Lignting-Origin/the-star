@@ -1,6 +1,6 @@
-# core.reactive 架构与关键技术点
+# core/reactive 架构与关键技术点
 
-> 适用版本：0.0.1-SNAPSHOT　｜　对应源码：`core.reactive/src/jsMain/kotlin/org/lignting/thestar/reactive/`
+> 适用版本：0.0.1-SNAPSHOT　｜　对应源码：`core/reactive/src/jsMain/kotlin/org/lignting/thestar/reactive/`
 > 本文只讲「为什么这样设计、边界在哪」。逐条 API 说明见 [api.md](api.md)，完整条目见 [api/](api/index.md)，上手用法见 [guide.md](guide.md)。
 
 ## 0. 读之前
