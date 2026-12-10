@@ -80,7 +80,7 @@ example/clock/     最小可运行示例
 
 欢迎提交 Issue 和 Pull Request。
 
-创建 Issue 和 PR 前请确保所有改动均已通过人类逐行 review，拒绝未经阅读的纯 AI 产出。
+PR 由 agent 在自检通过后直接创建并同步链接；合并前必须经过人类逐行 review，拒绝未经阅读的纯 AI 产出。
 完整流程（分支模型、提交规范、review 要求、PR 模板）见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 仓库内的规范文档：

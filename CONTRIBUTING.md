@@ -5,8 +5,8 @@
 
 ## 基本原则
 
-1. **人类 review 是 PR 的前置条件。** 所有代码必须经过人类逐行 review 并明确同意后，才允许提交 PR。
-   未经人类阅读的纯 AI 产出不接受。
+1. **人类 review 是合并的前置条件。** agent 在改动完成并通过自检后直接创建 PR，把链接同步给维护者；
+   PR 必须经过人类逐行 review 并明确同意后才能合并。未经人类阅读的纯 AI 产出不接受。
 2. **一次 PR 只解决一个问题。** 顺手的重构、格式调整另开分支。
 3. **先对齐基线，再动手。** 不从别人的需求分支或历史提交开始改。
 4. **规范不是可选项。** 代码、注释、文档分别遵循下文列出的三份仓库规范。
@@ -62,7 +62,7 @@ git switch -c <type>/<topic> upstream/<基线分支>
 - 摘要与正文用中文；type、scope、代码标识符保持英文。
 - 一个提交只做一件事。允许一个需求包含多个提交，但不留 `WIP`、`tmp`、`fix typo`。
 - 不提交本地产物与密钥：`.dsh/`、`.codegraph/`、`.tmp/`、`local.properties`、IDE 配置。
-- 提交前跑通构建：`./gradlew build`；改动模块补跑 `./gradlew <module>:jsBrowserTest`。
+- 提交前跑通构建：`./gradlew build`；改动模块补跑对应测试，例如 `./gradlew :core:reactive:jsBrowserTest`（模块路径用 `:` 连接）。
 
 ### 4. 推送
 
@@ -73,9 +73,9 @@ git push -u origin <type>/<topic>
 推送到你自己的远程仓库，禁止直接向上游仓库的 `dev` / `patch` / `main` 推送。
 （首次贡献需要先把仓库 Fork 到自己的账号下，`origin` 指向 Fork 后的仓库。）
 
-### 5. 人工 review
+### 5. 人工 review（合并前）
 
-PR 之前必须完成人工 review，由维护者或明确的 reviewer 逐行检查分支 diff，并明确表示可以提 PR。
+PR 创建后必须完成人工 review，由维护者或明确的 reviewer 逐行检查 PR diff，并明确表示可以合并。
 review 至少覆盖：
 
 - 行为是否正确，边界与异常路径是否处理；
@@ -84,16 +84,14 @@ review 至少覆盖：
 - 注释与文档是否随行为同步更新；
 - 有没有混入无关改动。
 
-review 提出修改时，在同一分支继续提交并重新走构建与检查；**review 通过前不要创建 PR**。
+review 提出修改时，在同一分支继续提交并推送，PR 自动更新并重新走构建与检查；**review 通过前不要合并**。
 人类 review 不能由 agent 自查、构建通过或子代理复审替代。
 
-### 6. 创建 PR
+### 6. 创建 PR（由 agent 执行）
 
-review 通过后，用下面的比较链接在 GitHub 上创建 PR（把 `<基线分支>`、`<你的账号>`、`<分支名>` 换成实际值）：
-
-```text
-https://github.com/Lignting-Origin/the-star/compare/<基线分支>...<你的账号>:<分支名>?expand=1
-```
+推送并通过构建与自检后，agent 直接创建 PR（GitHub CLI 或 GitHub REST API），并把链接同步给维护者；
+不需要维护者再手动点「Create pull request」。base 固定为上游 `Lignting-Origin/the-star` 的基线分支，
+head 为个人 fork 的分支。
 
 标题格式：`<type>(<scope>): <一句话>`，与需求一致，不带 `WIP`。
 
@@ -112,12 +110,14 @@ https://github.com/Lignting-Origin/the-star/compare/<基线分支>...<你的账�
 - 破坏性变更：无 / 有（说明迁移方式）
 
 ## 验证
-- [ ] `./gradlew build`
-- [ ] `./gradlew <module>:jsBrowserTest`
+- [x] `./gradlew build`
+- [x] `./gradlew <模块路径>:jsBrowserTest`
 
 ## 关联
 Closes #<issue>
 ```
+
+创建失败时，agent 要报告 HTTP 状态码与原因，修正后重试，不得声称已创建。
 
 ## 代码与文档规范
 
