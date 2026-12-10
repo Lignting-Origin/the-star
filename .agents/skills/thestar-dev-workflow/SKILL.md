@@ -2,7 +2,7 @@
 name: thestar-dev-workflow
 description: >-
   the-star 仓库开发流程规范：按开发阶段从上游 dev / patch / main 拉取基线，签出需求分支，
-  提交、推送、人工 review，并准备 PR 链接与描述。开始任何代码改动、准备提交或推送前加载。
+  提交、推送、自检，直接创建 PR 并把链接同步给维护者。开始任何代码改动、准备提交或推送前加载。
 ---
 
 # the-star 开发流程
@@ -18,7 +18,7 @@ description: >-
 
 1. 基线分支由开发阶段决定，不能随手从本地当前分支开始改。
 2. 任何改动都先签出需求分支，禁止直接提交到 `dev` / `patch` / `main`。
-3. PR 只能由人类在 review 通过后手动创建；agent 只负责把链接与文案准备好。
+3. PR 由 agent 在推送并通过自检后直接创建，创建后把链接同步给用户；人工 review 在 PR 上进行。
 
 ## 2. 分支模型
 
@@ -106,30 +106,34 @@ git push -u <推送目标> <分支名>
 
 - 推送目标是本地配置的个人远程仓库，不是 `<upstream>`；禁止直接向上游仓库的分支推送。
 - 推送后用 `git log --oneline <upstream>/<基线分支>..HEAD` 复核提交列表，
-  记录分支名、基线分支与提交摘要，供下一步和 PR 准备使用。
+  记录分支名、基线分支与提交摘要，供下一步创建 PR 使用。
 
-## 8. 人工 review（PR 前的唯一闸门）
+## 8. 人工 review（合并前的唯一闸门）
 
-- 所有代码必须由人类逐行 review 并明确同意后，才允许创建 PR。
+- PR 创建后，由人类逐行 review PR diff；明确同意之前不允许合并。
   agent 的自查、构建通过、子代理复审都不能替代这一步。
-- agent 要整理一份 review 说明发给用户：改了哪些文件、为什么、行为变化与风险点、建议重点看的位置，
-  并给出分支 diff 链接。
-- review 提出修改时，在同一分支继续提交，改完回到 §6 重新检查，直到人类明确表示「可以提 PR」。
-- 没拿到明确同意就停在这里：不创建 PR，也不把「已推送」当成「已完成」。
+- agent 创建 PR 后整理一份 review 说明发给用户：改了哪些文件、为什么、行为变化与风险点、
+  建议重点看的位置，并附 PR 链接。
+- review 提出修改时，在同一分支继续提交并推送，PR 会自动更新；改完回到 §6 重新检查。
+- 没有明确同意就不合并，也不把「已创建 PR」当成「已完成」。
 
-## 9. PR 准备（只准备，不创建）
+## 9. 创建 PR（agent 直接执行）
 
-推送并 review 通过后，准备三项内容发给用户：
+推送并通过 §6 检查后，agent 直接创建 PR，不再让用户手动点「Create pull request」。
 
-**1. 链接** —— 用跨仓库比较链接，用户点开就是填好的 PR 表单：
+**1. 确认仓库与分支**
 
-```text
-https://github.com/Lignting-Origin/the-star/compare/<基线分支>...<推送方 owner>:<分支名>?expand=1
+```bash
+git remote -v                     # 找到上游 Lignting-Origin/the-star 与个人 fork
+git log --oneline <upstream>/<基线分支>..HEAD
 ```
 
-**2. 标题** —— `<type>(<scope>): <一句话>`，与需求一致，不带 `WIP`。
+`head` 仓库的 owner 从个人 remote 取；base 仓库固定为 `Lignting-Origin/the-star`，
+base 分支为本次基线。标题格式：`<type>(<scope>): <一句话>`，与需求一致，不带 `WIP`。
 
-**3. 描述** —— 按下面模板填写，删掉不适用的行：
+**2. 生成描述**
+
+描述写成 UTF-8 文件，按下面模板填写，删掉不适用的行：
 
 ```markdown
 ## 变更内容
@@ -144,18 +148,47 @@ https://github.com/Lignting-Origin/the-star/compare/<基线分支>...<推送方 
 - 破坏性变更：无 / 有（说明迁移方式）
 
 ## 验证
-- [ ] `./gradlew build`
-- [ ] `./gradlew <module>:jsBrowserTest`
+- [x] `./gradlew build`
+- [x] `./gradlew <模块路径>:jsBrowserTest`
 
 ## 关联
 Closes #<issue>
 ```
 
+**3. 直接创建**
+
+优先使用已登录的 GitHub CLI：
+
+```bash
+gh pr create --repo Lignting-Origin/the-star \
+  --base <基线分支> --head <owner>:<分支名> \
+  --title "<标题>" --body-file <描述文件>
+```
+
+`gh` 不可用或未登录时，用 GitHub REST API 创建，不要退回让用户手点（Windows 上 `curl` 若被别名占用，用 `curl.exe`）：
+
+```bash
+curl -s -X POST "https://api.github.com/repos/Lignting-Origin/the-star/pulls" \
+  -H "@<临时 header 文件>" \
+  --data-binary "@<payload.json>" > <响应文件>
+```
+
+- token 从 `GH_TOKEN` / `GITHUB_TOKEN` 或 `git credential fill`（host=github.com）取，
+  只写进临时 header 文件；用完删除，不写进仓库、不回显、不粘进对话。
+- payload 至少包含 `title`、`head`（`<owner>:<分支名>`）、`base`、`body`，编码 UTF-8。
+- 失败时读 HTTP 状态码与响应体，修正后重试；创建失败不得声称成功。
+
+**4. 校验并同步**
+
+- 确认响应里的 `html_url` 是 `https://github.com/Lignting-Origin/the-star/pull/<n>`，
+  且 `base` / `head` 与预期一致。
+- 把 PR 链接、标题和 review 摘要发给用户；后续意见都在这个 PR 上跟进。
+
 硬性禁止：
 
-- 不调用 GitHub API、`gh pr create`、脚本或浏览器自动化代替用户创建 PR。
-- 不在 PR 页面替用户点击「Create pull request」。
-- 即使已获得账号授权，也只交付链接与文案，由用户自己操作。
+- 不创建 base / head 错误的 PR，不为同一分支重复创建 PR。
+- 不代替用户 merge、close 或 approve PR，不改 base 分支保护规则。
+- 不把 token 写进仓库、日志或对话。
 
 ## 10. 最终 checklist
 
@@ -163,9 +196,9 @@ Closes #<issue>
 - [ ] 分支名为 `<type>/<topic>`，且与最终交付内容一致。
 - [ ] 每个提交可独立解释，无 `WIP`。
 - [ ] `./gradlew build` 与目标模块测试通过。
-- [ ] 人工 review 已完成并明确同意。
 - [ ] 已推送到个人远程，未污染上游分支。
-- [ ] PR 链接、标题、描述已发给用户，未代建 PR。
+- [ ] PR 已由 agent 创建，链接、标题与描述同步给用户。
+- [ ] PR 的 base / head 正确；人工 review 未完成前不合并。
 
 ## 11. 常见错误
 
@@ -174,4 +207,5 @@ Closes #<issue>
 | 分支里混进了上一个需求的提交 | 从旧需求分支直接开新分支 | 按 §3 从上游基线重新签出 |
 | PR 里出现无关文件 | 开工前工作区不干净，或提交粒度太粗 | 拆提交或重建分支，保持每个提交聚焦 |
 | PR diff 突然变大 | 基线落后于上游 | 同步基线后 rebase，再重走 §6 |
-| 有人绕过 review 直接提 PR | 跳过人工闸门 | PR 前必须拿到明确同意；改动后重新 review |
+| PR 未经人工 review 就被合并 | 把「已创建 PR」当成 review 通过 | 创建后停在 review，未获明确同意不合并 |
+| PR 创建失败却报告成功 | token / 权限 / payload 错误 | 读 HTTP 状态与响应体，修正后重试并复核链接 |
