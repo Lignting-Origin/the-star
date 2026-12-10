@@ -10,7 +10,7 @@
 
 “几行”是硬约束：新建一个可运行页面，不应该要求用户理解 Kotlin/JS 工具链、手工配置 CSS 产物，或自己对齐多个模块的版本。
 
-最终交付物不是某个单一库，而是一套可被其他 Kotlin 项目直接消费的前端生态：模块可以单独使用，也可以由 `tools.start` 一次性装配。
+最终交付物不是某个单一库，而是一套可被其他 Kotlin 项目直接消费的前端生态：模块可以单独使用，也可以由 `tools/start` 一次性装配。
 
 ## 2. 项目定位
 
@@ -27,37 +27,37 @@
 
 | 模块 | 角色 | 依赖 | 编译期插件 | 当前状态 |
 |---|---|---|---|---|
-| core.reactive | 响应式内核：值源、派生、副作用、批量刷新 | — | core.reactive.compile（规划中） | 已有可运行实现与文档 |
-| core.styles | css-in-kotlin：`style {}` 定义 CSS 类，构建期产出 CSS | core.reactive | core.styles.compile（规划中） | 未开始 |
-| core.ui | 原生 DOM 的 Kotlin DSL | core.reactive | 暂无，待评估 | 未开始 |
-| core.design | 组件库：统一设计语言 + 可主题化组件 | core.ui、core.styles、core.reactive | 无 | 方向待定 |
-| tools.start | Gradle 约定插件：配置 KMP/Kotlin-JS 并挂载各模块 | 构建期依赖全部模块 | — | 初步规划 |
+| core/reactive | 响应式内核：值源、派生、副作用、批量刷新 | — | core/reactive/compile（规划中） | 已有可运行实现与文档 |
+| core/styles | css-in-kotlin：`style {}` 定义 CSS 类，构建期产出 CSS | core/reactive | core/styles/compile（规划中） | 未开始 |
+| core/ui | 原生 DOM 的 Kotlin DSL | core/reactive | 暂无，待评估 | 未开始 |
+| core/design | 组件库：统一设计语言 + 可主题化组件 | core/ui、core/styles、core/reactive | 无 | 方向待定 |
+| tools/start | Gradle 约定插件：配置 KMP/Kotlin-JS 并挂载各模块 | 构建期依赖全部模块 | — | 初步规划 |
 
 命名规则：
 
-- 编译器插件统一放在 `core.<module>.compile`，与对应的运行时模块分开发布。
-- 插件承担该模块的编译期职责：`core.reactive.compile` 做 IR 优化，必须可关闭、可回退到运行时实现；`core.styles.compile` 做样式提取与 CSS 产出，是构建链路的一部分。
-- `tools.start` 是构建期入口，不属于 `core.*` 命名空间。
+- 编译器插件统一放在 `core/<module>/compile`，与对应的运行时模块分开发布。
+- 插件承担该模块的编译期职责：`core/reactive/compile` 做 IR 优化，必须可关闭、可回退到运行时实现；`core/styles/compile` 做样式提取与 CSS 产出，是构建链路的一部分。
+- `tools/start` 是构建期入口，不属于 `core/*` 命名空间。
 
 依赖关系：
 
 ```mermaid
 graph BT
-    RX["core.reactive"] --> UI["core.ui"]
-    RX --> ST["core.styles"]
-    UI --> DS["core.design"]
+    RX["core/reactive"] --> UI["core/ui"]
+    RX --> ST["core/styles"]
+    UI --> DS["core/design"]
     ST --> DS
     RX --> DS
-    RX -. 构建期插件 .-> RXC["core.reactive.compile"]
-    ST -. 构建期插件 .-> STC["core.styles.compile"]
-    TS["tools.start"] -. 装配 .-> RX
+    RX -. 构建期插件 .-> RXC["core/reactive/compile"]
+    ST -. 构建期插件 .-> STC["core/styles/compile"]
+    TS["tools/start"] -. 装配 .-> RX
     TS -. 装配 .-> ST
     TS -. 装配 .-> UI
 ```
 
 ## 4. 各模块目标
 
-### 4.1 core.reactive —— 响应式内核
+### 4.1 core/reactive —— 响应式内核
 
 目标状态：
 
@@ -73,14 +73,14 @@ graph BT
 - 优化必须有基准与回归测试支撑，不接受“看起来更快”。
 - 不牺牲可调试性：插件可整体关闭，出问题时能回到运行时路径。
 
-### 4.2 core.styles —— css-in-kotlin
+### 4.2 core/styles —— css-in-kotlin
 
 目标状态：
 
-- 用 `style { }` 定义一个 CSS 类，返回类型安全的类名句柄，供 core.ui 使用；写的是 Kotlin，不是字符串拼接。
+- 用 `style { }` 定义一个 CSS 类，返回类型安全的类名句柄，供 core/ui 使用；写的是 Kotlin，不是字符串拼接。
 - 构建结束时对全项目样式做归并（等价规则合并）与剪枝（未被引用的类与变量不进入产物），直接生成 `.css` 文件，不依赖运行时插入 `<style>`。
 - 与响应式同步：取值可枚举的样式（枚举、常量）在编译期展开为固定规则；运行时才确定的非枚举值编译为 CSS 自定义属性，状态变化时只更新变量值，不重建规则。
-- 依赖 core.reactive：动态值绑定到 signal，由响应式系统驱动变量更新。
+- 依赖 core/reactive：动态值绑定到 signal，由响应式系统驱动变量更新。
 
 可行性参考：[Kairos-test](https://github.com/loster12520/Kairos-test/)。它是验证过的最小 demo，不是最终 API 契约。
 
@@ -90,39 +90,39 @@ graph BT
 - 归并剪枝需要全项目视角，跨模块样式必须一起参与，不能各自为战。
 - 开发模式下要能增量更新 CSS 产物，不能每次全量重扫。
 
-### 4.3 core.ui —— DOM DSL
+### 4.3 core/ui —— DOM DSL
 
 目标状态：
 
 - 把原生 DOM API 封装成 Kotlin DSL：声明节点、属性、事件、子节点，而不是 `document.createElement`。
 - 强制两层拆分：
-  - `commonMain`：节点模型与 DSL，只依赖 core.reactive，不出现 `org.w3c.dom`、`kotlinx.browser` 等平台 API。
+  - `commonMain`：节点模型与 DSL，只依赖 core/reactive，不出现 `org.w3c.dom`、`kotlinx.browser` 等平台 API。
   - `jsMain`：把 commonMain 的节点树对接真实 DOM，负责创建、更新、销毁与事件绑定。
 - 这样以后可以增加别的宿主实现——例如在 JVM 端把同一棵节点树渲染成 HTML 字符串做 SSR——commonMain 不需要改。
-- 更新复用 core.reactive 的细粒度能力：节点属性绑定 signal 时只改变化的属性，不引入虚拟 DOM diff。
+- 更新复用 core/reactive 的细粒度能力：节点属性绑定 signal 时只改变化的属性，不引入虚拟 DOM diff。
 - 节点销毁时解绑依赖与事件，避免泄漏。
 
 封装方式参考：[Kairos-test Node.kt](https://github.com/loster12520/Kairos-test/blob/dev/kairos-core/src/commonMain/kotlin/dev/kairos/render/Node.kt)。
 
-### 4.4 core.design —— 组件库
+### 4.4 core/design —— 组件库
 
-定位：类似 antd 的组件层，建立在 core.ui、core.styles、core.reactive 之上，提供开箱即用的组件、统一设计语言与主题能力。
+定位：类似 antd 的组件层，建立在 core/ui、core/styles、core/reactive 之上，提供开箱即用的组件、统一设计语言与主题能力。
 
 目前只立目标，不立方案：
 
 - 默认主题可通过 CSS 变量整体替换，组件不写死颜色与间距。
 - 组件可组合、可局部覆写样式，不鼓励 fork。
 - 无障碍与键盘交互是默认要求，不是加分项。
-- 只打包实际用到的组件，与 core.styles 的剪枝策略一致。
+- 只打包实际用到的组件，与 core/styles 的剪枝策略一致。
 
-启动条件：core.ui 与 core.styles 的公开 API 稳定后再开始，在此之前不冻结组件 API。视觉语言、首批组件清单、是否提供 headless 层都待定。
+启动条件：core/ui 与 core/styles 的公开 API 稳定后再开始，在此之前不冻结组件 API。视觉语言、首批组件清单、是否提供 headless 层都待定。
 
-### 4.5 tools.start —— 工程入口
+### 4.5 tools/start —— 工程入口
 
 定位：Gradle 插件。用户添加插件后自动完成：
 
 - 应用 Kotlin Multiplatform 与 Kotlin/JS browser 目标；
-- 对齐并添加 core.reactive / core.styles / core.ui / core.design 的依赖与版本；
+- 对齐并添加 core/reactive / core/styles / core/ui / core/design 的依赖与版本；
 - 挂载对应的编译器插件与 CSS 产出任务；
 - 提供开发运行入口。
 
@@ -140,10 +140,10 @@ graph BT
 |---|---|---|
 | 语言与平台 | Kotlin Multiplatform → Kotlin/JS (IR)，浏览器优先 | 复用 Kotlin 类型系统与工具链 |
 | 渲染模式 | CSR 起步，为 SSR 预留 | commonMain / jsMain 分层是硬约束 |
-| 状态管理 | 内置 core.reactive | 不把第三方状态库作为核心依赖 |
-| 样式 | core.styles 编译期产出 CSS + CSS 变量承载动态值 | 不做运行时 CSS-in-JS |
-| 组件 | core.design | 依赖 ui / styles / reactive |
-| 构建 | Gradle + tools.start | 复用 Kotlin 工具链，不自研打包器与开发服务器 |
+| 状态管理 | 内置 core/reactive | 不把第三方状态库作为核心依赖 |
+| 样式 | core/styles 编译期产出 CSS + CSS 变量承载动态值 | 不做运行时 CSS-in-JS |
+| 组件 | core/design | 依赖 ui / styles / reactive |
+| 构建 | Gradle + tools/start | 复用 Kotlin 工具链，不自研打包器与开发服务器 |
 | 路由 | 未定 | 不属于首版五个模块 |
 | 浏览器基线 | 现代浏览器，具体版本待定 | 不做旧浏览器兼容包袱 |
 
@@ -151,12 +151,12 @@ graph BT
 
 ### In Scope（目标范围内）
 
-- 五个模块及对应的 `core.<module>.compile` 插件。
+- 五个模块及对应的 `core/<module>/compile` 插件。
 - 一套约定式 Gradle 配置，新项目只需少量声明即可运行。
 - 构建期 CSS 归并/剪枝产物。
 - IR 期响应式优化，可开关、可回退。
 - 每个模块的完整文档（README、原理、上手、API）。
-- example.* 示例工程，作为行为回归基线。
+- example/* 示例工程，作为行为回归基线。
 
 ### Out of Scope（明确不做）
 
@@ -173,11 +173,11 @@ graph BT
 
 目标达成时，以下条件应同时满足：
 
-- [ ] 新建 KMP 项目只应用 tools.start 并添加依赖，即可构建并运行页面，无需手写 Gradle 细节。
+- [ ] 新建 KMP 项目只应用 tools/start 并添加依赖，即可构建并运行页面，无需手写 Gradle 细节。
 - [ ] 只用五个模块的公开 API 完成至少 3 个典型页面（计数器、表单、列表/异步数据），不手写 HTML / CSS / JS。
-- [ ] core.styles 的产物是独立 CSS 文件；重复规则被归并，未引用的类与变量被剪枝；动态值变化只更新 CSS 变量。
-- [ ] core.reactive 编译插件开启后，典型 signal→effect 路径不再经过运行时依赖图调度；关闭插件结果一致，测试全绿。
-- [ ] core.ui 的 commonMain 不引用任何浏览器/JS 平台 API（可自动检查），jsMain 完成真实 DOM 绑定。
+- [ ] core/styles 的产物是独立 CSS 文件；重复规则被归并，未引用的类与变量被剪枝；动态值变化只更新 CSS 变量。
+- [ ] core/reactive 编译插件开启后，典型 signal→effect 路径不再经过运行时依赖图调度；关闭插件结果一致，测试全绿。
+- [ ] core/ui 的 commonMain 不引用任何浏览器/JS 平台 API（可自动检查），jsMain 完成真实 DOM 绑定。
 - [ ] 每个模块的五份文档齐全且链接可跳转，符合 thestar-doc-style。
 - [ ] `./gradlew build` 与 example 回归测试通过。
 - [ ] Kotlin / Gradle / Node 升级有明确清单，编译器插件与 Kotlin 版本对应关系写清。
@@ -188,7 +188,7 @@ graph BT
 - 不追求“零配置覆盖所有场景”：约定只覆盖默认路径，复杂场景回到 Gradle。
 - 不追求与 JS 生态的深度运行时互操作（首版）。
 - 不追求用隐藏约定换上手速度：可读、可调试优先于魔法。
-- 不追求组件数量领先：core.design 以一致性与质量为先。
+- 不追求组件数量领先：core/design 以一致性与质量为先。
 
 ## 9. 已知约束
 
@@ -205,12 +205,12 @@ graph BT
 
 | 阶段 | 目标状态 | 达成标志 |
 |---|---|---|
-| M0（已完成） | core.reactive 可用 | Signal / Memo / Effect + 测试 + 文档 |
-| M1 | core.ui 可用（CSR） | example 用 DSL 完成页面，无手写 DOM |
-| M2 | core.styles 链路可用 | `style {}` 产出单个 CSS 文件，归并剪枝生效 |
+| M0（已完成） | core/reactive 可用 | Signal / Memo / Effect + 测试 + 文档 |
+| M1 | core/ui 可用（CSR） | example 用 DSL 完成页面，无手写 DOM |
+| M2 | core/styles 链路可用 | `style {}` 产出单个 CSS 文件，归并剪枝生效 |
 | M3 | 编译器插件 | reactive 优化与 styles 提取插件可用、可关闭 |
-| M4 | tools.start | 新项目按约定配置即可跑通 |
-| M5 | core.design | 首批组件 + 主题能力 |
+| M4 | tools/start | 新项目按约定配置即可跑通 |
+| M5 | core/design | 首批组件 + 主题能力 |
 | v1.0 | 验收标准全部满足 | API 冻结，文档齐全 |
 
 ## 11. 变更记录

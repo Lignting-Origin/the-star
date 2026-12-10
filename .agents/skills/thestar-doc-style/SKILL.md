@@ -10,7 +10,7 @@ description: >-
 
 ## 适用范围
 
-本规范适用于整个 the-star 仓库的**每一个模块**：`core.reactive`、`example.*` 以及后续新增模块。
+本规范适用于整个 the-star 仓库的**每一个模块**：`core/reactive`、`example/*` 以及后续新增模块。
 它不是某个模块的专属约定——新模块建立时同步建立文档，已有模块补文档也要按此执行。
 
 与 [thestar-code-style](../thestar-code-style/SKILL.md) 的分工：代码风格管「源码怎么写成可被提取」，
@@ -35,7 +35,8 @@ README.md（代码导读）──链接──▶ 以上四份
 | API 速览 | `doc/module/<module>/api.md` | 查某个 API 怎么用的人 |
 | API 参考 | `doc/module/<module>/api/<源文件名>.md` | 查签名、参数、异常的人 |
 
-「`<module>`」就是 Gradle 模块名原样（含点），例如 `doc/module/core.reactive/`。
+「`<module>`」就是模块的目录路径（用 `/` 分隔），例如 `core/reactive` 对应 `doc/module/core/reactive/`。
+仓库统一使用文件夹形式的模块路径；别人用点号写法给出的模块名（如 `core.reactive`）等价于 `core/reactive`。
 
 ## 2. README 粒度规则（硬规则）
 

@@ -1,6 +1,6 @@
 # API · utils.kt
 
-> **来源**：`core.reactive/src/jsMain/kotlin/org/lignting/thestar/reactive/utils.kt` 的 KDoc 提取。
+> **来源**：`core/reactive/src/jsMain/kotlin/org/lignting/thestar/reactive/utils.kt` 的 KDoc 提取。
 > 本文件是人工摘录，**改源码注释时必须同步本文件**；条目不得新增源码里没有的结论。
 > [返回 API 速览](../api.md) · [原理剖析](../architecture.md) · [快速上手](../guide.md)
 

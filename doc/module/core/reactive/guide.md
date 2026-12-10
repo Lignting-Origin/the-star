@@ -1,12 +1,12 @@
-# core.reactive 快速上手
+# core/reactive 快速上手
 
-> 目标：照着走完，你能用 `core.reactive` 写出一个「值变了界面自动更新」的页面，并知道每个 API 什么时候用。
+> 目标：照着走完，你能用 `core/reactive` 写出一个「值变了界面自动更新」的页面，并知道每个 API 什么时候用。
 > 原理部分不在这里，见 [architecture.md](architecture.md)；逐个 API 见 [api.md](api.md)。
 
 ## 0. 前置条件
 
 - Kotlin/JS 项目（`js(IR) { browser() }`），JDK 17+、Gradle 用仓库自带的 wrapper。
-- 在 `settings.gradle.kts` 里已经 `include(":core.reactive")`。
+- 在 `settings.gradle.kts` 里已经 `include(":core:reactive")`。
 - 使用方模块加依赖：
 
 ```kotlin
@@ -15,7 +15,7 @@ kotlin {
     js(IR) { browser() }
     sourceSets {
         jsMain.dependencies {
-            implementation(project(":core.reactive"))
+            implementation(project(":core:reactive"))
         }
     }
 }
@@ -198,7 +198,7 @@ class CounterTest {
 
 > `resetSchedulerScope` 是 `internal`，只有与本模块同包的测试能直接调用。
 > 外部模块测试自己的响应式代码时，请在自己的测试里用 `Dispatchers.setMain` 提供 Main，
-> 或者把测试放进 `core.reactive` 的 `jsTest` 源集。
+> 或者把测试放进 `core/reactive` 的 `jsTest` 源集。
 
 ## 9. 常见坑
 
@@ -209,10 +209,10 @@ class CounterTest {
 5. **自引用会抛 `CircularDependencyException`**：`memo { m.value + 1 }` 这种写法在运行期被拦截，不会 StackOverflow。
 6. **Node / 无 DOM 环境下没有 `Dispatchers.Main`**：不换调度器的话，第一次写入就会抛异常。测试永远先 `resetSchedulerScope(this)`。
 7. **忘记 `dispose` 会泄漏**：effect 会一直挂在信号的下游集合里，直到进程结束。
-8. **不要用 `Signal(...)` 或 `computed`**：前者是 `internal` 构造器，后者根本不存在。仓库里的 `example.clock` 仍是旧写法，别照着抄。
+8. **不要用 `Signal(...)` 或 `computed`**：前者是 `internal` 构造器，后者根本不存在。仓库里的 `example/clock` 已按当前 API 修正，可以直接照着抄。
 
 ## 10. 下一步
 
 - 想理解「为什么这么设计」→ [architecture.md](architecture.md)
 - 想查某个 API 的确切签名与异常 → [api.md](api.md) 或 [api/index.md](api/index.md)
-- 想在真实页面上看完整用法 → 仓库里的 `example.clock`（注意：它当前仍使用旧 API，修复前不要直接照抄）
+- 想在真实页面上看完整用法 → 仓库里的 `example/clock`

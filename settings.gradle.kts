@@ -31,5 +31,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "the-star"
 
-include(":core.reactive")
-include(":example.clock")
+include(":core:reactive")
+include(":example:clock")
