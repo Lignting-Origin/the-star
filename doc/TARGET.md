@@ -19,7 +19,7 @@
 | 框架类型 | Kotlin Multiplatform 前端生态 / 元框架 |
 | 核心问题 | 前端开发要素被拆散在多套工具链、多种语言里；Kotlin 项目接入前端需要大量配置，运行时开销也难以控制 |
 | 目标使用者 | 用 Kotlin 写后端或全栈、希望前端也留在同一语言与构建体系里的开发者 |
-| 关键差异 | 编译期优先：样式在构建期变成 CSS，响应式在 IR 期直出 effect；DSL 分层，为 SSR 与其他宿主留出空间 |
+| 关键差异 | 编译期优先：样式在构建期变成 CSS；响应式用 signal 式运行时做细粒度更新；DSL 分层，为 SSR 与其他宿主留出空间 |
 
 ## 3. 模块地图
 
@@ -27,7 +27,7 @@
 
 | 模块 | 角色 | 依赖 | 编译期插件 | 当前状态 |
 |---|---|---|---|---|
-| core/reactive | 响应式内核：值源、派生、副作用、批量刷新 | — | core/reactive/compile（规划中） | 已有可运行实现与文档 |
+| core/reactive | 响应式内核：值源、派生、副作用、批量刷新 | — | 无 | 已有可运行实现与文档 |
 | core/styles | css-in-kotlin：`style {}` 定义 CSS 类，构建期产出 CSS | core/reactive | core/styles/compile（规划中） | 未开始 |
 | core/ui | 原生 DOM 的 Kotlin DSL | core/reactive | 暂无，待评估 | 未开始 |
 | core/design | 组件库：统一设计语言 + 可主题化组件 | core/ui、core/styles、core/reactive | 无 | 方向待定 |
@@ -36,7 +36,7 @@
 命名规则：
 
 - 编译器插件统一放在 `core/<module>/compile`，与对应的运行时模块分开发布。
-- 插件承担该模块的编译期职责：`core/reactive/compile` 做 IR 优化，必须可关闭、可回退到运行时实现；`core/styles/compile` 做样式提取与 CSS 产出，是构建链路的一部分。
+- 插件承担该模块的编译期职责：`core/styles/compile` 做样式提取与 CSS 产出，是构建链路的一部分。`core/reactive` 不设编译插件，原因见 [废弃提案记录](abandoned-proposal/reactive-compile-plugin.md)。
 - `tools/start` 是构建期入口，不属于 `core/*` 命名空间。
 
 依赖关系：
@@ -48,7 +48,6 @@ graph BT
     UI --> DS["core/design"]
     ST --> DS
     RX --> DS
-    RX -. 构建期插件 .-> RXC["core/reactive/compile"]
     ST -. 构建期插件 .-> STC["core/styles/compile"]
     TS["tools/start"] -. 装配 .-> RX
     TS -. 装配 .-> ST
@@ -65,13 +64,12 @@ graph BT
 - 细粒度更新：一次写入只影响真正依赖它的计算与副作用，不重建整棵视图。
 - 微任务批量刷新：同一事件循环内的多次写入合并成一次 flush。
 
-终态不只是现在这套运行时。当前链路是“写 signal → 标记脏 → 调度 flush → 遍历依赖执行 effect”，灵活但每次都要付出运行时图遍历与调度成本。目标是由 IR 期插件在依赖关系可静态确定的场景，把这条链路折叠成直接执行相关 effect 的代码，尽量减少运行时开销；依赖关系只能在运行时确定的场景，仍回落到现有实现。
+实现路线是 signal 式运行时：“写 signal → 标记脏 → 调度 flush → 遍历依赖执行 effect”。曾评估用 IR 期插件把这条链路折叠成直接执行 effect 的代码（产物不含通用运行时），已于 2026-12-11 判定废弃——成立条件过窄、与合并刷新冲突、维护成本高于收益。评估过程、实测数据与六类不可特化的场景见 [废弃提案记录](abandoned-proposal/reactive-compile-plugin.md)。
 
 约束：
 
-- 插件开关语义一致：同一份代码开/关插件结果相同，测试全绿。
-- 优化必须有基准与回归测试支撑，不接受“看起来更快”。
-- 不牺牲可调试性：插件可整体关闭，出问题时能回到运行时路径。
+- 不接受“看起来更快”：任何性能改动都必须有基准与回归测试支撑。
+- 语义以现有 signal 式实现为准，不为性能改变更新时序或合并行为。
 
 ### 4.2 core/styles —— css-in-kotlin
 
@@ -151,10 +149,9 @@ graph BT
 
 ### In Scope（目标范围内）
 
-- 五个模块及对应的 `core/<module>/compile` 插件。
+- 五个模块，以及 `core/<module>/compile` 形式的构建期插件（当前仅 `core/styles/compile`）。
 - 一套约定式 Gradle 配置，新项目只需少量声明即可运行。
 - 构建期 CSS 归并/剪枝产物。
-- IR 期响应式优化，可开关、可回退。
 - 每个模块的完整文档（README、原理、上手、API）。
 - example/* 示例工程，作为行为回归基线。
 
@@ -176,7 +173,7 @@ graph BT
 - [ ] 新建 KMP 项目只应用 tools/start 并添加依赖，即可构建并运行页面，无需手写 Gradle 细节。
 - [ ] 只用五个模块的公开 API 完成至少 3 个典型页面（计数器、表单、列表/异步数据），不手写 HTML / CSS / JS。
 - [ ] core/styles 的产物是独立 CSS 文件；重复规则被归并，未引用的类与变量被剪枝；动态值变化只更新 CSS 变量。
-- [ ] core/reactive 编译插件开启后，典型 signal→effect 路径不再经过运行时依赖图调度；关闭插件结果一致，测试全绿。
+- [ ] core/reactive 的典型 signal→effect 路径只在依赖变化时执行，同一 tick 内的多次写入合并为一次 flush。
 - [ ] core/ui 的 commonMain 不引用任何浏览器/JS 平台 API（可自动检查），jsMain 完成真实 DOM 绑定。
 - [ ] 每个模块的五份文档齐全且链接可跳转，符合 thestar-doc-style。
 - [ ] `./gradlew build` 与 example 回归测试通过。
@@ -188,12 +185,13 @@ graph BT
 - 不追求“零配置覆盖所有场景”：约定只覆盖默认路径，复杂场景回到 Gradle。
 - 不追求与 JS 生态的深度运行时互操作（首版）。
 - 不追求用隐藏约定换上手速度：可读、可调试优先于魔法。
+- **不追求静默降级**：编译器做不到特化的代码，必须在构建期报告里给出位置与原因，不允许“看着特化了、其实走了通用运行时”。
 - 不追求组件数量领先：core/design 以一致性与质量为先。
 
 ## 9. 已知约束
 
 - 版本基线：Kotlin 2.2.20、Gradle 9.0.0、Node 22.14、Yarn 1.22，统一在 `gradle.properties` 与 wrapper 中管理。
-- 编译器插件依赖 Kotlin IR API，属非稳定接口；升级 Kotlin 必须同步验证插件。
+- 样式提取插件依赖 Kotlin IR API，属非稳定接口；升级 Kotlin 必须同步验证该插件。
 - 构建耗时：全项目样式扫描与 IR 变换会增加构建时间，需要设预算并持续监控。
 - 网络环境：国内访问 Maven / Node 需要镜像，现有构建脚本已配置阿里云与 npmmirror。
 - 维护规模：小规模维护，模块边界与文档优先于功能数量。
@@ -208,7 +206,7 @@ graph BT
 | M0（已完成） | core/reactive 可用 | Signal / Memo / Effect + 测试 + 文档 |
 | M1 | core/ui 可用（CSR） | example 用 DSL 完成页面，无手写 DOM |
 | M2 | core/styles 链路可用 | `style {}` 产出单个 CSS 文件，归并剪枝生效 |
-| M3 | 编译器插件 | reactive 优化与 styles 提取插件可用、可关闭 |
+| M3 | 样式提取插件 | `core/styles/compile` 可用、可关闭 |
 | M4 | tools/start | 新项目按约定配置即可跑通 |
 | M5 | core/design | 首批组件 + 主题能力 |
 | v1.0 | 验收标准全部满足 | API 冻结，文档齐全 |
@@ -218,3 +216,5 @@ graph BT
 | 日期 | 变更内容 | 原因 |
 |---|---|---|
 | 2026-12-10 | 首版：五个模块地图、编译插件分层、验收标准与边界 | 项目从骨架进入模块化建设 |
+| 2026-12-11 | 新增“不追求静默降级”原则 | 编译期能力失败时必须显式报告，不允许静默回落；该原则不依赖任何插件 |
+| 2026-12-11 | 移除 core/reactive/compile：响应式模块不设编译插件 | 该方向已废弃，全面采用 signal 式运行时；详见 doc/abandoned-proposal |

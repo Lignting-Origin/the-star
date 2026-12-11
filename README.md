@@ -75,6 +75,7 @@ example/clock/     最小可运行示例
 
 - **项目目标与边界**：[doc/TARGET.md](doc/TARGET.md)
 - **响应式内核**：[core/reactive 代码导读](core/reactive/README.md)、[架构与关键技术点](doc/module/core/reactive/architecture.md)、[快速上手](doc/module/core/reactive/guide.md)、[API 速览](doc/module/core/reactive/api.md)
+- **已废弃提案**：[core/reactive 编译期特化（Svelte 式零运行时）](doc/abandoned-proposal/reactive-compile-plugin.md)
 
 ## 贡献
 
