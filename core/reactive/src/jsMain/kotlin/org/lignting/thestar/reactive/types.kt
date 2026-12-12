@@ -5,7 +5,7 @@ import kotlin.reflect.KProperty
 /**
  * 可释放资源的统一接口。
  *
- * [Signal]、[Memo]、[Effect] 都实现该接口，[dispose] 必须幂等。
+ * [Signal]、[Memo]、[Effect]、[ValueConsumer] 都实现该接口，[dispose] 必须幂等。
  *
  * @author lignting
  * @since 0.0.1
@@ -17,18 +17,38 @@ interface Disposable {
 }
 
 /**
- * 只读响应式值的公共门面。
+ * 可读取的值。
  *
- * 关键设计点：把 Kotlin 属性委托协议与底层节点解耦，调用方既可以写 `value`，
- * 也可以通过 `by` 当作普通属性读取。
+ * 它是「常量值类型」与「响应式值」的共同抽象：样式等上层模块可以用同一类型的属性
+ * 同时接受编译期常量与运行期信号，再按静态类型分流。
+ *
+ * 关键设计点：
+ * - 协变声明：`Value<String>` 可以作为 `Value<Any>` 传给只读消费者
+ * - 只承诺「能读到当前值」；能被订阅的是 [Signal] 与 [Memo]，
+ *   自定义实现只会被当作常量读取，需要响应变化时用 signal / memo 包装
  *
  * @author lignting
  * @since 0.0.1
  */
-internal interface Observables<T : Any> : Disposable {
+interface Value<out T : Any> {
+
+    /** 当前值；响应式实现会在计算过程中读取时自动登记依赖。 */
+    val value: T
+}
+
+/**
+ * 只读响应式值的公共门面。
+ *
+ * 关键设计点：把 Kotlin 属性委托协议与底层节点解耦，调用方既可以写 `value`，
+ * 也可以通过 `by` 当作普通属性读取；同时作为[Value]的实现接入统一的值抽象。
+ *
+ * @author lignting
+ * @since 0.0.1
+ */
+internal interface Observables<T : Any> : Value<T>, Disposable {
 
     /** 当前值；在[MemoNode]/[EffectNode]的计算过程中读取会自动登记依赖。 */
-    val value: T
+    override val value: T
 
     /**
      * 属性委托的读取入口，等价于直接访问[value]。
@@ -142,6 +162,25 @@ class Effect internal constructor(
 ) : Disposable {
 
     /** 停止监听并清理依赖与待执行状态。 */
+    override fun dispose() {
+        node.dispose()
+    }
+}
+
+/**
+ * 值消费者句柄，由[consume]创建。
+ *
+ * 订阅与写入逻辑全部在内部节点，句柄只负责释放，避免把图内部状态暴露给调用方。
+ *
+ * @param node 底层消费者节点
+ * @author lignting
+ * @since 0.0.1
+ */
+class ValueConsumer<T : Any> internal constructor(
+    private val node: ValueConsumerNode<T>,
+) : Disposable {
+
+    /** 停止订阅，并丢弃尚未执行的写入。 */
     override fun dispose() {
         node.dispose()
     }

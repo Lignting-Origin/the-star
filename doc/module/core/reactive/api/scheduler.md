@@ -32,7 +32,7 @@
 重置调度器作用域（仅供测试使用）。
 
 - **关键设计点**：除了替换作用域，还重置 [TrackingContext](core.md#t-trackingcontext) 的全局状态，
-  避免前一个用例遗留的待执行 effect / batch 深度污染后续用例。
+  避免前一个用例遗留的待执行任务 / batch 深度污染后续用例。
 
 调用示例（在 `runTest` 中）：
 
@@ -40,13 +40,13 @@
 @Test
 fun test() = runTest {
     resetSchedulerScope(this)  // this 即 TestScope
-    // ... 测试逻辑，runCurrent() 将正确驱动 effect flush
+    // ... 测试逻辑，runCurrent() 将正确驱动 flush
 }
 ```
 
 | 标签 | 内容 |
 |---|---|
-| `@param scope` | 用于执行 effect flush 的协程作用域 |
+| `@param scope` | 用于执行 flush 的协程作用域 |
 | `@since` | 0.0.1 |
 
 > 该函数是 `internal`：只有与本模块同包的测试能直接调用，外部模块不可见。
@@ -58,12 +58,14 @@ fun test() = runTest {
 
 **internal** · 函数
 
-按需调度一次 effect flush。
+按需调度一次 flush。
 
 - **关键设计点**：
   - [batch](index.md#f-batch) 深度大于 0 时直接返回，把 flush 推迟到最外层 batch 结束；
   - [TrackingContext.scheduled](core.md#m-trackingcontext-scheduled) 防止同一轮重复提交协程任务；
-  - 没有待执行 effect 时不创建协程，避免空转。
+  - 没有待执行任务时不创建协程，避免空转；
+  - 协程体没有机会执行时（作用域已取消 / 分发失败）复位 `scheduled`，否则后续写入会被永久短路；
+    启动本身失败属于环境错误，复位后原样抛出，保持可观测。
 
 | 标签 | 内容 |
 |---|---|
@@ -71,16 +73,16 @@ fun test() = runTest {
 
 ---
 
-<a id="f-flusheffects"></a>
-### `flushEffects()`
+<a id="f-flushtasks"></a>
+### `flushTasks()`
 
 **internal** · 私有函数
 
-批量执行当前积压的 effect。
+批量执行当前积压的任务。
 
 - **关键设计点**：
-  - 先快照再清空，执行期间新产生的 effect 留到下一轮处理；
-  - 单个 effect 的异常被隔离记录，不影响同批其他 effect。
+  - 先快照再清空，执行期间新产生的任务留到下一轮处理；
+  - 单个任务的异常被隔离记录，不影响同批其他任务。
 
 | 标签 | 内容 |
 |---|---|
@@ -95,4 +97,4 @@ fun test() = runTest {
 | `schedulerScope` | internal | [p-schedulerscope](#p-schedulerscope) |
 | `resetSchedulerScope` | internal | [f-resetschedulerscope](#f-resetschedulerscope) |
 | `scheduleFlush` | internal | [f-scheduleflush](#f-scheduleflush) |
-| `flushEffects` | internal, private | [f-flusheffects](#f-flusheffects) |
+| `flushTasks` | internal, private | [f-flushtasks](#f-flushtasks) |
