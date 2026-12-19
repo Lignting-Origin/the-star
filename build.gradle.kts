@@ -6,6 +6,8 @@ import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootEnvSpec
 plugins {
     // 只把 KGP 放到构建脚本 classpath，真正应用到各子模块
     kotlin("multiplatform") apply false
+    // 编译器插件与 Gradle 插件模块是 JVM 工程
+    kotlin("jvm") apply false
 }
 
 allprojects {
