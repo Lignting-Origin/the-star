@@ -29,8 +29,10 @@ val STYLE_OUTPUT_DIR: CompilerConfigurationKey<String> =
 @OptIn(ExperimentalCompilerApi::class)
 class StyleCommandLineProcessor : CommandLineProcessor {
 
+    /** 插件 id；与 Gradle 侧 `-P plugin:<id>:...` 中的 id 一致。 */
     override val pluginId: String = STYLE_PLUGIN_ID
 
+    /** 声明的命令行选项集合：唯一必填的 `outputDir`。 */
     override val pluginOptions: Collection<AbstractCliOption> = listOf(
         CliOption(
             optionName = "outputDir",
@@ -41,6 +43,17 @@ class StyleCommandLineProcessor : CommandLineProcessor {
         ),
     )
 
+    /**
+     * 解析并保存插件选项。
+     *
+     * 关键设计点：只接受 `outputDir`，其余选项直接抛
+     * [CliOptionProcessingException]；值写入 [STYLE_OUTPUT_DIR]。
+     *
+     * @param option 被解析的命令行选项
+     * @param value 选项的字符串值
+     * @param configuration 编译器配置，写入 [STYLE_OUTPUT_DIR]
+     * @throws CliOptionProcessingException 选项名不受支持时
+     */
     override fun processOption(
         option: AbstractCliOption,
         value: String,
@@ -66,8 +79,16 @@ class StylePluginRegistrar : CompilerPluginRegistrar() {
 
     // Kotlin 2.2 的 CompilerPluginRegistrar 没有 pluginId 属性（2.4 才加），
     // 插件 id 只由 CommandLineProcessor 暴露。
+    /** 是否支持 K2；固定为 `true`。 */
     override val supportsK2: Boolean = true
 
+    /**
+     * 注册 IR 扩展。
+     *
+     * 关键设计点：只把 [StyleIrGenerationExtension] 挂到编译流程，所有分析在扩展内部完成。
+     *
+     * @param configuration 编译器配置，传给 [StyleIrGenerationExtension]
+     */
     override fun ExtensionStorage.registerExtensions(configuration: CompilerConfiguration) {
         IrGenerationExtension.registerExtension(StyleIrGenerationExtension(configuration))
     }
